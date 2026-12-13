@@ -678,7 +678,7 @@ const APISPORTS_LEAGUES = [
 const AMBIGUOUS_LEAGUE_NAMES = new Set(['Serie A'])
 // Overrides de nombre para ligas cuyo nombre de API no es reconocible
 const LEAGUE_DISPLAY_NAMES = {
-  'League Cup': 'EFL Cup (League Cup)',
+  'League Cup': 'EFL Cup (Copa de Inglaterra)',
   'Copa del Rey': 'Copa del Rey (Copa de España)',
   'Coppa Italia': 'Coppa Italia (Copa de Italia)'
 }
