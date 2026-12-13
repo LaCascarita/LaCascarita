@@ -669,6 +669,7 @@ const APISPORTS_LEAGUES = [
   262, 263, 253, 128, // Liga MX, Expansion MX, MLS, Liga Profesional Argentina
   39, 40, 140, 135, 78, 71, 61, 62, 88, 94, // Europa
   2, 3, 848, 13, 11, // Copas internacionales de clubes
+  48, 143, 137, // Copas domesticas: League Cup (EFL), Copa del Rey, Coppa Italia
   1, 4, 9, 5, 16, 22, 31, 32, 34 // Selecciones
 ]
 
