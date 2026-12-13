@@ -676,8 +676,12 @@ const APISPORTS_LEAGUES = [
 // Nombres de liga que se repiten entre ligas habilitadas (ej. "Serie A" existe
 // en Brasil y en Italia): se les agrega el pais para diferenciarlas
 const AMBIGUOUS_LEAGUE_NAMES = new Set(['Serie A'])
-const leagueDisplayName = (name, country) =>
-  name && AMBIGUOUS_LEAGUE_NAMES.has(name) && country ? `${name} (${country})` : name
+// Overrides de nombre para ligas cuyo nombre de API no es reconocible
+const LEAGUE_DISPLAY_NAMES = { 'League Cup': 'EFL Cup (League Cup)' }
+const leagueDisplayName = (name, country) => {
+  if (name && LEAGUE_DISPLAY_NAMES[name]) return LEAGUE_DISPLAY_NAMES[name]
+  return name && AMBIGUOUS_LEAGUE_NAMES.has(name) && country ? `${name} (${country})` : name
+}
 
 const sportsFetch = async (path) => {
   const key = process.env.FOOTBALL_API_SPORTS_KEY
