@@ -677,7 +677,11 @@ const APISPORTS_LEAGUES = [
 // en Brasil y en Italia): se les agrega el pais para diferenciarlas
 const AMBIGUOUS_LEAGUE_NAMES = new Set(['Serie A'])
 // Overrides de nombre para ligas cuyo nombre de API no es reconocible
-const LEAGUE_DISPLAY_NAMES = { 'League Cup': 'EFL Cup (League Cup)' }
+const LEAGUE_DISPLAY_NAMES = {
+  'League Cup': 'EFL Cup (League Cup)',
+  'Copa del Rey': 'Copa del Rey (Copa de España)',
+  'Coppa Italia': 'Coppa Italia (Copa de Italia)'
+}
 const leagueDisplayName = (name, country) => {
   if (name && LEAGUE_DISPLAY_NAMES[name]) return LEAGUE_DISPLAY_NAMES[name]
   return name && AMBIGUOUS_LEAGUE_NAMES.has(name) && country ? `${name} (${country})` : name
