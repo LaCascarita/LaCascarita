@@ -97,8 +97,8 @@ const ForgotPassword = () => {
       setError('La nueva contraseña es requerida')
       return
     }
-    if (formData.newPassword.length < 6) {
-      setError('La contraseña debe tener al menos 6 caracteres')
+    if (formData.newPassword.length < 8) {
+      setError('La contraseña debe tener al menos 8 caracteres')
       return
     }
     if (formData.newPassword !== formData.confirmPassword) {
@@ -329,7 +329,7 @@ const ForgotPassword = () => {
                   value={formData.newPassword}
                   onChange={handleChange}
                   className="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
-                  placeholder="Mínimo 6 caracteres"
+                  placeholder="Mínimo 8 caracteres"
                   disabled={loading}
                 />
               </div>

@@ -185,6 +185,30 @@ const notifyJornadaParticipants = async (jornada, payload) => {
   }
 }
 
+// ============================================================
+// RATE LIMITING (ventana fija en memoria; suficiente para beta)
+// ============================================================
+const rateBuckets = new Map()
+const clientIp = (req) =>
+  (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.ip || 'unknown'
+
+const rateLimit = ({ windowMs, max, keyFn }) => (req, res, next) => {
+  if (rateBuckets.size > 10000) rateBuckets.clear()
+  const key = `${req.path}:${keyFn ? keyFn(req) : clientIp(req)}`
+  const now = Date.now()
+  let bucket = rateBuckets.get(key)
+  if (!bucket || now - bucket.start > windowMs) {
+    bucket = { start: now, count: 0 }
+    rateBuckets.set(key, bucket)
+  }
+  bucket.count++
+  if (bucket.count > max) {
+    res.setHeader('Retry-After', Math.ceil((bucket.start + windowMs - now) / 1000))
+    return res.status(429).json({ error: 'Demasiados intentos. Intenta más tarde.' })
+  }
+  next()
+}
+
 // Vercel rewrites /api/login -> /api/index?path=login
 app.use((req, res, next) => {
   if (req.query.path) {
@@ -194,7 +218,7 @@ app.use((req, res, next) => {
 })
 
 // Auth
-app.post('/api/login', async (req, res) => {
+app.post('/api/login', rateLimit({ windowMs: 5 * 60 * 1000, max: 20 }), async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*')
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
@@ -246,7 +270,7 @@ app.post('/api/login', async (req, res) => {
   }
 })
 
-app.post('/api/register', async (req, res) => {
+app.post('/api/register', rateLimit({ windowMs: 10 * 60 * 1000, max: 10 }), async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*')
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
@@ -262,6 +286,9 @@ app.post('/api/register', async (req, res) => {
     const { username, phone, email, password, birth_date } = req.body
     if (!username || !email || !password || !birth_date) {
       return res.status(400).json({ error: 'Usuario, correo, fecha de nacimiento y contraseña son requeridos' })
+    }
+    if (password.length < 8) {
+      return res.status(400).json({ error: 'La contraseña debe tener al menos 8 caracteres' })
     }
 
     const birth = new Date(`${birth_date}T00:00:00`)
@@ -461,7 +488,7 @@ app.post('/api/refresh', async (req, res) => {
   }
 })
 
-app.post('/api/send-verification', async (req, res) => {
+app.post('/api/send-verification', rateLimit({ windowMs: 10 * 60 * 1000, max: 5, keyFn: (req) => `u:${req.body?.username || ''}` }), async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*')
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
@@ -534,8 +561,8 @@ app.post('/api/verify-code', async (req, res) => {
       return res.status(400).json({ error: 'Todos los campos son requeridos' })
     }
 
-    if (newPassword.length < 6) {
-      return res.status(400).json({ error: 'La contraseña debe tener al menos 6 caracteres' })
+    if (newPassword.length < 8) {
+      return res.status(400).json({ error: 'La contraseña debe tener al menos 8 caracteres' })
     }
 
     const { data: user, error: userError } = await supabase
@@ -593,7 +620,7 @@ app.post('/api/verify-code', async (req, res) => {
   }
 })
 
-app.post('/api/admin-login', async (req, res) => {
+app.post('/api/admin-login', rateLimit({ windowMs: 5 * 60 * 1000, max: 10 }), async (req, res) => {
   res.setHeader('Access-Control-Allow-Credentials', true)
   res.setHeader('Access-Control-Allow-Origin', req.headers.origin || '*')
   res.setHeader('Access-Control-Allow-Methods', 'POST,OPTIONS')

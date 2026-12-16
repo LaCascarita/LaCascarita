@@ -73,8 +73,8 @@ const Register = () => {
       setError('La contraseña es requerida')
       return false
     }
-    if (formData.password.length < 6) {
-      setError('La contraseña debe tener al menos 6 caracteres')
+    if (formData.password.length < 8) {
+      setError('La contraseña debe tener al menos 8 caracteres')
       return false
     }
     if (formData.password !== formData.confirmPassword) {
@@ -284,7 +284,7 @@ const Register = () => {
                 value={formData.password}
                 onChange={handleChange}
                 className="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
-                placeholder="Mínimo 6 caracteres"
+                placeholder="Mínimo 8 caracteres"
                 disabled={loading}
               />
             </div>
