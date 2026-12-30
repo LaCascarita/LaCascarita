@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { apiFetch } from '../utils/api'
+import { TableSkeleton, ErrorState } from './Skeletons'
 
 const CLABE_BANKS = {
   '002': 'Banamex', '012': 'BBVA México', '014': 'Santander', '019': 'Banjército',
@@ -33,7 +34,7 @@ const isValidClabe = (clabe) => {
   return (10 - (sum % 10)) % 10 === Number(clabe[17])
 }
 
-const WalletSection = ({ balance, transactions, participations, walletLoading, onDeposit, onWithdraw, onRefresh, defaultTab = 'deposit' }) => {
+const WalletSection = ({ balance, transactions, participations, walletLoading, walletError, onDeposit, onWithdraw, onRefresh, defaultTab = 'deposit' }) => {
   const [activeTab, setActiveTab] = useState(defaultTab)
   const [depositAmount, setDepositAmount] = useState('')
   const [withdrawAmount, setWithdrawAmount] = useState('')
@@ -354,7 +355,9 @@ const WalletSection = ({ balance, transactions, participations, walletLoading, o
       {activeTab === 'history' && (
         <div className="overflow-x-auto">
           {walletLoading ? (
-            <p className="text-slate-400">Cargando...</p>
+            <TableSkeleton rows={5} />
+          ) : walletError ? (
+            <ErrorState message="No se pudo cargar el historial." onRetry={onRefresh} />
           ) : transactions.length === 0 ? (
             <p className="text-slate-400">No hay movimientos aún.</p>
           ) : (
@@ -399,7 +402,9 @@ const WalletSection = ({ balance, transactions, participations, walletLoading, o
       {activeTab === 'participations' && (
         <div className="overflow-x-auto">
           {walletLoading ? (
-            <p className="text-slate-400">Cargando...</p>
+            <TableSkeleton rows={5} />
+          ) : walletError ? (
+            <ErrorState message="No se pudieron cargar tus participaciones." onRetry={onRefresh} />
           ) : participations.length === 0 ? (
             <p className="text-slate-400">Aún no has participado en ninguna quiniela.</p>
           ) : (

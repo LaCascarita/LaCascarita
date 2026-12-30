@@ -6,7 +6,7 @@ import WalletSection from '../components/WalletSection'
 import { apiFetch } from '../utils/api'
 import { getPushState, subscribeToPush, unsubscribeFromPush } from '../utils/push'
 import Footer from '../components/Footer'
-import { PageSkeleton, TableSkeleton, CardSkeleton } from '../components/Skeletons'
+import { PageSkeleton, TableSkeleton, CardSkeleton, ErrorState } from '../components/Skeletons'
 
 const Dashboard = () => {
   const navigate = useNavigate()
@@ -22,6 +22,9 @@ const Dashboard = () => {
   const [ranking, setRanking] = useState([])
   const [myRanking, setMyRanking] = useState(null)
   const [rankingLoading, setRankingLoading] = useState(false)
+  const [rankingError, setRankingError] = useState(false)
+  const [statsError, setStatsError] = useState(false)
+  const [walletError, setWalletError] = useState(false)
   const [stats, setStats] = useState(null)
   const [statsLoading, setStatsLoading] = useState(false)
   const speiPollRef = useRef(null)
@@ -100,6 +103,7 @@ const Dashboard = () => {
 
   const [bagPrizes, setBagPrizes] = useState([])
   const [bagsLoading, setBagsLoading] = useState(true)
+  const [bagsError, setBagsError] = useState(false)
 
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat('es-MX', {
@@ -108,6 +112,85 @@ const Dashboard = () => {
       minimumFractionDigits: 0,
       maximumFractionDigits: 0
     }).format(amount || 0)
+  }
+
+  const fetchBalanceData = async () => {
+    try {
+      setWalletLoading(true)
+      setWalletError(false)
+      const response = await apiFetch('/api/balance')
+      if (response.ok) {
+        const data = await response.json()
+        setBalance(data.balance)
+        setTransactions(data.transactions || [])
+        setParticipations(data.participations || [])
+      } else {
+        setWalletError(true)
+      }
+    } catch (error) {
+      console.error('Error al cargar saldo:', error)
+      setWalletError(true)
+    } finally {
+      setWalletLoading(false)
+    }
+  }
+
+  const fetchBagPrizes = async () => {
+    try {
+      setBagsLoading(true)
+      setBagsError(false)
+      const response = await apiFetch('/api/football/bag-prizes')
+      if (response.ok) {
+        const data = await response.json()
+        setBagPrizes(data || [])
+      } else {
+        setBagsError(true)
+      }
+    } catch (error) {
+      console.error('Error al cargar bolsas:', error)
+      setBagsError(true)
+    } finally {
+      setBagsLoading(false)
+    }
+  }
+
+  const fetchRanking = async () => {
+    try {
+      setRankingLoading(true)
+      setRankingError(false)
+      const response = await apiFetch('/api/ranking')
+      if (response.ok) {
+        const data = await response.json()
+        setRanking(data.ranking || [])
+        setMyRanking(data.currentUser || null)
+      } else {
+        setRankingError(true)
+      }
+    } catch (error) {
+      console.error('Error al cargar ranking:', error)
+      setRankingError(true)
+    } finally {
+      setRankingLoading(false)
+    }
+  }
+
+  const fetchStats = async () => {
+    try {
+      setStatsLoading(true)
+      setStatsError(false)
+      const response = await apiFetch('/api/me/stats')
+      if (response.ok) {
+        const data = await response.json()
+        setStats(data)
+      } else {
+        setStatsError(true)
+      }
+    } catch (error) {
+      console.error('Error al cargar estadísticas:', error)
+      setStatsError(true)
+    } finally {
+      setStatsLoading(false)
+    }
   }
 
   useEffect(() => {
@@ -133,23 +216,6 @@ const Dashboard = () => {
       setLoading(false)
     }
 
-    const fetchBalanceData = async () => {
-      try {
-        setWalletLoading(true)
-        const response = await apiFetch('/api/balance')
-        if (response.ok) {
-          const data = await response.json()
-          setBalance(data.balance)
-          setTransactions(data.transactions || [])
-          setParticipations(data.participations || [])
-        }
-      } catch (error) {
-        console.error('Error al cargar saldo:', error)
-      } finally {
-        setWalletLoading(false)
-      }
-    }
-
     const fetchUpcomingMatches = async () => {
       try {
         const response = await apiFetch('/api/football/upcoming-matches')
@@ -159,51 +225,6 @@ const Dashboard = () => {
         }
       } catch (error) {
         console.error('Error al cargar proximos partidos:', error)
-      }
-    }
-
-    const fetchBagPrizes = async () => {
-      try {
-        const response = await apiFetch('/api/football/bag-prizes')
-        if (response.ok) {
-          const data = await response.json()
-          setBagPrizes(data || [])
-        }
-      } catch (error) {
-        console.error('Error al cargar bolsas:', error)
-      } finally {
-        setBagsLoading(false)
-      }
-    }
-
-    const fetchRanking = async () => {
-      try {
-        setRankingLoading(true)
-        const response = await apiFetch('/api/ranking')
-        if (response.ok) {
-          const data = await response.json()
-          setRanking(data.ranking || [])
-          setMyRanking(data.currentUser || null)
-        }
-      } catch (error) {
-        console.error('Error al cargar ranking:', error)
-      } finally {
-        setRankingLoading(false)
-      }
-    }
-
-    const fetchStats = async () => {
-      try {
-        setStatsLoading(true)
-        const response = await apiFetch('/api/me/stats')
-        if (response.ok) {
-          const data = await response.json()
-          setStats(data)
-        }
-      } catch (error) {
-        console.error('Error al cargar estadísticas:', error)
-      } finally {
-        setStatsLoading(false)
       }
     }
 
@@ -308,19 +329,7 @@ const Dashboard = () => {
     }
   }
 
-  const refreshBalance = async () => {
-    try {
-      const response = await apiFetch('/api/balance')
-      if (response.ok) {
-        const data = await response.json()
-        setBalance(data.balance)
-        setTransactions(data.transactions || [])
-        setParticipations(data.participations || [])
-      }
-    } catch (error) {
-      console.error('Error al actualizar saldo:', error)
-    }
-  }
+  const refreshBalance = fetchBalanceData
 
   if (loading) {
     return (
@@ -415,6 +424,10 @@ const Dashboard = () => {
                 <CardSkeleton />
                 <CardSkeleton />
               </>
+            ) : bagsError ? (
+              <div className="col-span-full">
+                <ErrorState message="No se pudieron cargar las quinielas." onRetry={fetchBagPrizes} />
+              </div>
             ) : bagPrizes.length === 0 ? (
               <div className="col-span-full text-center text-slate-400 py-4">
                 No hay quinielas activas por el momento
@@ -543,6 +556,7 @@ const Dashboard = () => {
             transactions={transactions}
             participations={participations}
             walletLoading={walletLoading}
+            walletError={walletError}
             onDeposit={handleDeposit}
             onWithdraw={handleWithdraw}
             onRefresh={refreshBalance}
@@ -596,6 +610,8 @@ const Dashboard = () => {
 
             {rankingLoading ? (
               <TableSkeleton rows={5} />
+            ) : rankingError ? (
+              <ErrorState message="No se pudo cargar el ranking." onRetry={fetchRanking} />
             ) : (
               <>
                 <div className="bg-emerald-500/20 rounded-lg p-4 sm:p-6 border border-emerald-500/30 mb-6">
@@ -649,6 +665,8 @@ const Dashboard = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                 {Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} />)}
               </div>
+            ) : statsError ? (
+              <ErrorState message="No se pudieron cargar las estadísticas." onRetry={fetchStats} />
             ) : !stats ? (
               <div className="text-center text-slate-400 py-8">No hay estadísticas disponibles.</div>
             ) : (
@@ -734,6 +752,8 @@ const Dashboard = () => {
                 <CardSkeleton />
                 <CardSkeleton />
               </div>
+            ) : bagsError ? (
+              <ErrorState message="No se pudieron cargar las quinielas." onRetry={fetchBagPrizes} />
             ) : bagPrizes.length === 0 ? (
               <p className="text-slate-400 text-center py-6">No hay quinielas activas por el momento.</p>
             ) : (
@@ -812,6 +832,7 @@ const Dashboard = () => {
             transactions={transactions}
             participations={participations}
             walletLoading={walletLoading}
+            walletError={walletError}
             onDeposit={handleDeposit}
             onWithdraw={handleWithdraw}
             onRefresh={refreshBalance}
@@ -825,6 +846,7 @@ const Dashboard = () => {
             transactions={transactions}
             participations={participations}
             walletLoading={walletLoading}
+            walletError={walletError}
             onDeposit={handleDeposit}
             onWithdraw={handleWithdraw}
             onRefresh={refreshBalance}

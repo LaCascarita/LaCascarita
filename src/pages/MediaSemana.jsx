@@ -4,7 +4,7 @@ import { getNextBagDate } from '../utils/bagDates'
 import { format } from 'date-fns-tz'
 import { apiFetch } from '../utils/api'
 import Footer from '../components/Footer'
-import { PageSkeleton, MatchListSkeleton } from '../components/Skeletons'
+import { PageSkeleton, MatchListSkeleton, ErrorState } from '../components/Skeletons'
 import JornadaLeaderboard from '../components/JornadaLeaderboard'
 import PurchaseSuccessModal from '../components/PurchaseSuccessModal'
 
@@ -15,6 +15,7 @@ const MediaSemana = () => {
   const [matches, setMatches] = useState([])
   const [jornada, setJornada] = useState(null)
   const [loadingMatches, setLoadingMatches] = useState(true)
+  const [matchesError, setMatchesError] = useState(false)
   const [selections, setSelections] = useState({}) // { matchId: ['local', 'empate', etc] }
   const [totalQuinielas, setTotalQuinielas] = useState(0)
   const [totalAmount, setTotalAmount] = useState(0)
@@ -41,24 +42,27 @@ const MediaSemana = () => {
     getUser()
   }, [navigate])
 
-  useEffect(() => {
-    const fetchMatches = async () => {
-      try {
-        const response = await apiFetch('/api/football/jornada-matches?type=media_semana')
-        
-        if (response.ok) {
-          const data = await response.json()
-          setMatches(Array.isArray(data.matches) ? data.matches : [])
-          setJornada(data.jornada || null)
-        } else {
-          console.error('Error fetching matches:', response.statusText)
-        }
-      } catch (error) {
-        console.error('Error fetching matches:', error)
-      } finally {
-        setLoadingMatches(false)
+  const fetchMatches = async () => {
+    try {
+      setLoadingMatches(true)
+      setMatchesError(false)
+      const response = await apiFetch('/api/football/jornada-matches?type=media_semana')
+      if (response.ok) {
+        const data = await response.json()
+        setMatches(Array.isArray(data.matches) ? data.matches : [])
+        setJornada(data.jornada || null)
+      } else {
+        setMatchesError(true)
       }
+    } catch (error) {
+      console.error('Error fetching matches:', error)
+      setMatchesError(true)
+    } finally {
+      setLoadingMatches(false)
     }
+  }
+
+  useEffect(() => {
     fetchMatches()
   }, [])
 
@@ -312,6 +316,8 @@ const MediaSemana = () => {
           
           {loadingMatches ? (
             <MatchListSkeleton />
+          ) : matchesError ? (
+            <ErrorState message="No se pudieron cargar los partidos." onRetry={fetchMatches} />
           ) : matches.length === 0 ? (
             <div className="text-center text-slate-400 py-8">No hay partidos disponibles para esta fecha</div>
           ) : (

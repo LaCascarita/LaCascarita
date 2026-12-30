@@ -61,6 +61,20 @@ export const TableSkeleton = ({ rows = 5 }) => (
   </div>
 )
 
+export const ErrorState = ({ message = 'No se pudieron cargar los datos.', onRetry }) => (
+  <div className="text-center py-8 space-y-3">
+    <p className="text-red-400">⚠️ {message}</p>
+    {onRetry && (
+      <button
+        onClick={onRetry}
+        className="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold px-4 py-2 rounded-lg transition"
+      >
+        Reintentar
+      </button>
+    )}
+  </div>
+)
+
 export const CardSkeleton = () => (
   <div className="bg-white/5 border border-white/10 rounded-xl p-5 animate-pulse space-y-3">
     <Bar className="h-4 w-24" />
