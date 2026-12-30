@@ -6,6 +6,7 @@ import WalletSection from '../components/WalletSection'
 import { apiFetch } from '../utils/api'
 import { getPushState, subscribeToPush, unsubscribeFromPush } from '../utils/push'
 import Footer from '../components/Footer'
+import { PageSkeleton, TableSkeleton, CardSkeleton } from '../components/Skeletons'
 
 const Dashboard = () => {
   const navigate = useNavigate()
@@ -320,9 +321,7 @@ const Dashboard = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0B0B0B] flex items-center justify-center">
-        <div className="text-white text-xl">Cargando...</div>
-      </div>
+      <PageSkeleton />
     )
   }
 
@@ -587,7 +586,7 @@ const Dashboard = () => {
             <p className="text-slate-400 mb-6">Tu posición en el ranking general de La Cascarita.</p>
 
             {rankingLoading ? (
-              <div className="text-center text-slate-400 py-8">Cargando ranking...</div>
+              <TableSkeleton rows={5} />
             ) : (
               <>
                 <div className="bg-emerald-500/20 rounded-lg p-4 sm:p-6 border border-emerald-500/30 mb-6">
@@ -638,7 +637,9 @@ const Dashboard = () => {
             <p className="text-slate-400 mb-6">Análisis detallado de tu rendimiento en las quinielas.</p>
 
             {statsLoading ? (
-              <div className="text-center text-slate-400 py-8">Cargando estadísticas...</div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                {Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} />)}
+              </div>
             ) : !stats ? (
               <div className="text-center text-slate-400 py-8">No hay estadísticas disponibles.</div>
             ) : (

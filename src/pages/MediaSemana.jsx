@@ -4,6 +4,7 @@ import { getNextBagDate } from '../utils/bagDates'
 import { format } from 'date-fns-tz'
 import { apiFetch } from '../utils/api'
 import Footer from '../components/Footer'
+import { PageSkeleton, MatchListSkeleton } from '../components/Skeletons'
 import JornadaLeaderboard from '../components/JornadaLeaderboard'
 import PurchaseSuccessModal from '../components/PurchaseSuccessModal'
 
@@ -92,9 +93,7 @@ const MediaSemana = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0B0B0B] flex items-center justify-center">
-        <div className="text-white text-xl">Cargando...</div>
-      </div>
+      <PageSkeleton />
     )
   }
 
@@ -312,7 +311,7 @@ const MediaSemana = () => {
           <h3 className="text-lg sm:text-xl font-semibold text-white mb-4">📅 Partidos</h3>
           
           {loadingMatches ? (
-            <div className="text-center text-slate-400 py-8">Cargando partidos...</div>
+            <MatchListSkeleton />
           ) : matches.length === 0 ? (
             <div className="text-center text-slate-400 py-8">No hay partidos disponibles para esta fecha</div>
           ) : (
