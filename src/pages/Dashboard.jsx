@@ -99,6 +99,7 @@ const Dashboard = () => {
   }
 
   const [bagPrizes, setBagPrizes] = useState([])
+  const [bagsLoading, setBagsLoading] = useState(true)
 
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat('es-MX', {
@@ -170,6 +171,8 @@ const Dashboard = () => {
         }
       } catch (error) {
         console.error('Error al cargar bolsas:', error)
+      } finally {
+        setBagsLoading(false)
       }
     }
 
@@ -406,7 +409,13 @@ const Dashboard = () => {
         <div className="bg-white/10 backdrop-blur-lg rounded-xl p-4 sm:p-6 border border-white/20 mb-6 sm:mb-8">
           <h3 className="text-lg sm:text-xl font-semibold text-white mb-4">💰 Quinielas Actuales</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {bagPrizes.length === 0 ? (
+            {bagsLoading ? (
+              <>
+                <CardSkeleton />
+                <CardSkeleton />
+                <CardSkeleton />
+              </>
+            ) : bagPrizes.length === 0 ? (
               <div className="col-span-full text-center text-slate-400 py-4">
                 No hay quinielas activas por el momento
               </div>
@@ -719,7 +728,13 @@ const Dashboard = () => {
             <h3 className="text-lg sm:text-xl font-semibold text-white mb-4">⚽ Quinielas Activas</h3>
             <p className="text-slate-400 mb-6">Selecciona una quiniela para participar.</p>
             
-            {bagPrizes.length === 0 ? (
+            {bagsLoading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                <CardSkeleton />
+                <CardSkeleton />
+                <CardSkeleton />
+              </div>
+            ) : bagPrizes.length === 0 ? (
               <p className="text-slate-400 text-center py-6">No hay quinielas activas por el momento.</p>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
