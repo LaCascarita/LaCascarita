@@ -3784,6 +3784,17 @@ app.get('/api/status', async (req, res) => {
       .from('users')
       .select('id', { count: 'exact', head: true })
 
+    const { count: pendingDeposits } = await supabase
+      .from('payments')
+      .select('id', { count: 'exact', head: true })
+      .eq('provider', 'spei_manual')
+      .eq('status', 'pending')
+
+    const { count: pendingWithdrawals } = await supabase
+      .from('withdrawals')
+      .select('id', { count: 'exact', head: true })
+      .in('status', ['pending', 'processing'])
+
     let lastSweep = null
     try {
       const { data: sweepRow } = await supabase
@@ -3833,6 +3844,8 @@ app.get('/api/status', async (req, res) => {
       db: 'up',
       last_sweep_at: lastSweep,
       users_total: usersTotal || 0,
+      pending_deposits: pendingDeposits || 0,
+      pending_withdrawals: pendingWithdrawals || 0,
       active_participants: activeParticipants,
       total_prize_pool: round2(totalPrizePool),
       jornadas: jornadaSummaries
