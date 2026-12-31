@@ -3765,6 +3765,84 @@ app.get('/api/push/vapid-key', (req, res) => {
 // CRON: barrido de jornadas para cierre automatico real
 // Servicios externos (cron-job.org etc.) lo llaman cada 15 min
 // ============================================================
+app.get('/api/health', async (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*')
+  try {
+    const { error } = await supabase.from('users').select('id', { count: 'exact', head: true })
+    if (error) throw error
+    res.json({ ok: true, time: new Date().toISOString() })
+  } catch (error) {
+    res.status(503).json({ ok: false, db: 'down' })
+  }
+})
+
+app.get('/api/status', async (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*')
+  const t0 = Date.now()
+  try {
+    const { count: usersTotal } = await supabase
+      .from('users')
+      .select('id', { count: 'exact', head: true })
+
+    let lastSweep = null
+    try {
+      const { data: sweepRow } = await supabase
+        .from('system_status')
+        .select('value')
+        .eq('key', 'last_sweep_at')
+        .maybeSingle()
+      lastSweep = sweepRow?.value || null
+    } catch (_) { /* tabla aun no existe */ }
+
+    const { data: jornadas } = await supabase
+      .from('admin_jornadas')
+      .select('id, name, type, status')
+      .in('status', ['active', 'inactive'])
+      .order('created_at', { ascending: false })
+
+    const seenTypes = new Set()
+    const current = (jornadas || []).filter(j => !seenTypes.has(j.type) && seenTypes.add(j.type))
+
+    const jornadaSummaries = []
+    let activeParticipants = 0
+    let totalPrizePool = 0
+    for (const j of current) {
+      const { data: parts } = await supabase
+        .from('participations')
+        .select('payment_amount, user_id')
+        .eq('jornada_id', j.id)
+        .eq('participation_status', 'confirmed')
+      const collected = (parts || []).reduce((s, p) => s + (parseFloat(p.payment_amount) || 0), 0)
+      const participants = new Set((parts || []).map(p => p.user_id)).size
+      activeParticipants += participants
+      const pot = round2(collected * 0.7)
+      totalPrizePool += pot
+      jornadaSummaries.push({
+        type: j.type,
+        name: j.name,
+        status: j.status,
+        participants,
+        prize_pool: pot
+      })
+    }
+
+    res.json({
+      ok: true,
+      time: new Date().toISOString(),
+      response_ms: Date.now() - t0,
+      db: 'up',
+      last_sweep_at: lastSweep,
+      users_total: usersTotal || 0,
+      active_participants: activeParticipants,
+      total_prize_pool: round2(totalPrizePool),
+      jornadas: jornadaSummaries
+    })
+  } catch (error) {
+    console.error('Error en /api/status:', error)
+    res.status(503).json({ ok: false, db: 'down', time: new Date().toISOString() })
+  }
+})
+
 app.get('/api/cron/sweep-jornadas', async (req, res) => {
   try {
     const secret = process.env.CRON_SECRET
@@ -3809,6 +3887,14 @@ app.get('/api/cron/sweep-jornadas', async (req, res) => {
           results.push({ name: jornada.name, status: 'inactive', synced: false })
         }
       }
+    }
+
+    try {
+      await supabase
+        .from('system_status')
+        .upsert({ key: 'last_sweep_at', value: new Date().toISOString() })
+    } catch (e) {
+      console.error('[cron] no se pudo registrar last_sweep_at:', e.message)
     }
 
     res.json({ swept: results.length, results })
